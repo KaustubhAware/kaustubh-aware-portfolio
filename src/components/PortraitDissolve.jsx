@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 
-const IMAGE_SRC = '/images/portrait.png'
+const IMAGE_SRC = `${import.meta.env.BASE_URL}images/portrait.webp`
 const clamp01 = (value) => Math.max(0, Math.min(1, value))
 const smoothstep = (value) => {
   const t = clamp01(value)
@@ -24,6 +24,11 @@ export default function PortraitDissolve({ progressRef, disabled = false }) {
     let dpr = 1
     let frame = 0
     let disposed = false
+    let imageReady = false
+    let initialized = false
+    let lastProgress = -1
+    let idleCallback = 0
+    let idleTimeout = 0
     let sourceStep = 3
     let sampleStride = 1
     const fallback = canvas.parentElement?.querySelector('img')
@@ -38,6 +43,7 @@ export default function PortraitDissolve({ progressRef, disabled = false }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = 'high'
+      lastProgress = -1
     }
 
     const sampleImage = () => {
@@ -88,8 +94,11 @@ export default function PortraitDissolve({ progressRef, disabled = false }) {
     }
 
     const render = () => {
-      if (disposed || !width || !height) return
+      if (disposed) return
+      if (!initialized || !width || !height) { frame = 0; return }
       const progress = disabled ? 0 : clamp01(progressRef.current)
+      if (progress === lastProgress) { frame = 0; return }
+      lastProgress = progress
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = 'source-over'
       ctx.globalAlpha = 1
@@ -143,6 +152,28 @@ export default function PortraitDissolve({ progressRef, disabled = false }) {
     }
     const onResize = () => { resize(); requestRender() }
     const resizeObserver = new ResizeObserver(onResize)
+    const initialize = () => {
+      if (disposed || initialized || !imageReady) return
+      try {
+        sampleImage()
+        resize()
+        initialized = true
+        canvas.dataset.ready = 'true'
+        if (fallback) fallback.style.opacity = '0'
+        resizeObserver.observe(canvas)
+        render()
+      } catch {
+        canvas.dataset.failed = 'true'
+      }
+    }
+    const onProgress = () => {
+      if (!initialized && imageReady && progressRef.current > 0.01) {
+        if (idleCallback) window.cancelIdleCallback?.(idleCallback)
+        if (idleTimeout) window.clearTimeout(idleTimeout)
+        initialize()
+      }
+      requestRender()
+    }
 
     const ready = typeof image.decode === 'function'
       ? image.decode()
@@ -152,24 +183,24 @@ export default function PortraitDissolve({ progressRef, disabled = false }) {
         })
     ready.then(() => {
       if (disposed) return
-      sampleImage()
-      resize()
-      canvas.dataset.ready = 'true'
-      if (fallback) fallback.style.opacity = '0'
-      resizeObserver.observe(canvas)
-      render()
+      imageReady = true
+      if (progressRef.current > 0.01) initialize()
+      else if ('requestIdleCallback' in window) idleCallback = window.requestIdleCallback(initialize, { timeout: 1000 })
+      else idleTimeout = window.setTimeout(initialize, 150)
     }).catch(() => {
       canvas.dataset.failed = 'true'
     })
 
-    progressRef.onProgress = render
+    progressRef.onProgress = onProgress
     window.addEventListener('resize', onResize, { passive: true })
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
+      if (idleCallback) window.cancelIdleCallback?.(idleCallback)
+      if (idleTimeout) window.clearTimeout(idleTimeout)
       resizeObserver.disconnect()
       window.removeEventListener('resize', onResize)
-      if (progressRef.onProgress === render) progressRef.onProgress = null
+      if (progressRef.onProgress === onProgress) progressRef.onProgress = null
       if (fallback) fallback.style.opacity = '1'
       image.onload = null
       image.onerror = null

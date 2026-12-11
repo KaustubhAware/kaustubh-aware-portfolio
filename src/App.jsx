@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown,
   ArrowUpRight,
@@ -10,10 +10,20 @@ import {
 } from 'lucide-react'
 import PortraitDissolve from './components/PortraitDissolve.jsx'
 import SmoothScroll from './components/SmoothScroll.jsx'
-import gsap from 'gsap'
 
 const portfolioYear = new Date().getFullYear()
-const resumeUrl = '/documents/resume.pdf'
+const publicAsset = (path) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+const projectImageSrcSet = (folder) => [360, 640, 960, 1440]
+  .map((width) => `${publicAsset(`images/projects/${folder}/cover-${width}.webp`)} ${width}w`)
+  .join(', ')
+const projectImageSizes = (index) => {
+  const fullWidthOnMobile = index === 0 || index === 3
+  const smallMobile = fullWidthOnMobile ? 'calc(100vw - 38px)' : 'calc(50vw - 25px)'
+  const mobile = fullWidthOnMobile ? 'calc(100vw - 48px)' : 'calc(50vw - 33px)'
+  const desktop = index === 0 ? '58vw' : index === 1 ? '34vw' : '42vw'
+  return `(max-width: 420px) ${smallMobile}, (max-width: 760px) ${mobile}, ${desktop}`
+}
+const resumeUrl = publicAsset('documents/resume.pdf')
 const gmailComposeUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=kaustubhaware9%40gmail.com'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const configuredContactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || ''
@@ -41,10 +51,14 @@ const projects = [
   {
     name: 'TravelGenie',
     type: 'AI TRAVEL PLANNING / FULL STACK',
-    desc: 'An AI-powered travel planning and multi-vendor platform for personalized itineraries, trip customization, bookings, and vendor workflows.',
-    stack: 'Python / Flask / React.js / PostgreSQL / REST APIs / Gemini AI / JWT Authentication / Git',
+    subtitle: 'Personalized trips and vendor workflows',
+    desc: 'Plans personalized trips and supports booking and vendor workflows across a travel platform.',
+    stack: ['Python', 'Flask', 'React.js', 'PostgreSQL', 'REST APIs', 'Gemini AI', 'JWT Auth', 'Git'],
     note: 'Plan a trip around what matters to you.',
-    image: '/images/projects/travelgenie/cover.png',
+    image: publicAsset('images/projects/travelgenie/cover.png'),
+    imageSrcSet: projectImageSrcSet('travelgenie'),
+    imageWidth: 1881,
+    imageHeight: 888,
     imageAlt: 'TravelGenie project cover',
     features: ['Gemini AI personalized itinerary generation', 'Secure JWT authentication', 'Vendor management and booking workflows', 'Trip customization', 'Responsive customer and vendor dashboards', 'Package reviews and analytics'],
     github: 'https://github.com/KaustubhAware/TravelGenie', live: '', documentation: '',
@@ -52,24 +66,55 @@ const projects = [
   {
     name: 'HealthFreak',
     type: 'AI HEALTH / VOICE ASSISTANCE',
-    desc: 'An AI medical voice agent with symptom conversations, health tracking, an AI symptom checker, nearby hospital search, and SOS alerts with live location sharing.',
-    stack: 'Next.js / Node.js / Gemini AI / AssemblyAI / Google Fit API / VAPI / NeonDB (PostgreSQL)',
+    subtitle: 'Voice assistance and health tracking',
+    desc: 'Combines AI voice conversations, symptom tracking, emergency alerts, and nearby care search.',
+    stack: ['Next.js', 'Node.js', 'Gemini AI', 'AssemblyAI', 'Google Fit API', 'VAPI', 'NeonDB'],
     note: 'AI medical voice agent and health tracking.',
-    image: '/images/projects/healthfreak/cover.png',
+    image: publicAsset('images/projects/healthfreak/cover.png'),
+    imageSrcSet: projectImageSrcSet('healthfreak'),
+    imageWidth: 1920,
+    imageHeight: 1080,
     imageAlt: 'HealthFreak project cover',
     features: ['AI medical voice assistant using AssemblyAI and Gemini', 'Symptom conversations and health tracking', 'SOS alerts with live GPS location sharing', 'AI symptom checker', 'Nearby hospital finder using Google Maps API'],
     github: 'https://github.com/KaustubhAware/healthfreak-website', live: '', documentation: '',
   },
   {
-    name: 'AI Powered Mock Interview',
+    name: 'Mockex',
     type: 'AI / INTERVIEW PREPARATION',
-    desc: 'A full-stack interview practice application with job-specific questions from Gemini, speech-to-text answers, webcam-based face detection, and AI feedback.',
-    stack: 'PHP / JavaScript / HTML / CSS / MySQL / Gemini API / Web Speech API',
-    note: 'Practice with job-specific interview questions.',
-    image: '/images/projects/mockerx/cover.png',
-    imageAlt: 'AI Powered Mock Interview project cover',
+    subtitle: 'AI interview practice workspace',
+    desc: 'Practice with Gemini-generated questions, Web Speech answers, webcam face detection, and AI feedback.',
+    stack: ['PHP', 'JavaScript', 'HTML', 'CSS', 'MySQL', 'Gemini API', 'Web Speech API'],
+    note: 'Practice for your next interview.',
+    image: publicAsset('images/projects/mockerx/cover.png'),
+    imageSrcSet: projectImageSrcSet('mockerx'),
+    imageWidth: 1880,
+    imageHeight: 863,
+    imageAlt: 'Mockex interview preparation project cover',
     features: ['Gemini-generated job-specific questions', 'Web Speech API answer recording', 'Webcam-based face detection', 'AI-driven feedback', 'Secure sessions and structured question navigation'],
-    github: '', live: '', documentation: '',
+    github: 'https://github.com/KaustubhAware/Ai-Powered-Mock-Interview', live: '', documentation: '',
+  },
+  {
+    id: 'doodlemath',
+    name: 'DoodleMath',
+    subtitle: 'AI-Powered Visual Math & Drawing Workspace',
+    type: 'AI / FULL-STACK DEVELOPMENT',
+    desc: 'Draw equations, diagrams, and sketches for Gemini interpretation and structured results.',
+    stack: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Python', 'FastAPI', 'Google Gemini API'],
+    note: 'Draw, submit, and explore structured results.',
+    image: publicAsset('images/projects/doodlemath/cover.png'),
+    imageSrcSet: projectImageSrcSet('doodlemath'),
+    imageWidth: 1692,
+    imageHeight: 836,
+    imageAlt: 'DoodleMath landing page with a drawing workspace preview and sample analysis results',
+    features: [
+      'Draw with mouse, touch, or stylus on an interactive canvas',
+      'Choose pen color and size, use the eraser, and clear the canvas with its results and saved variables',
+      'Submit canvas images to a FastAPI backend for Gemini interpretation',
+      'Receive structured math, assignment, visual description, and diagram results',
+      'Render math with MathJax and move result cards around the workspace',
+      'Reuse assigned variables in a subsequent drawing analysis',
+    ],
+    github: 'https://github.com/KaustubhAware/DoodleMath', live: '', documentation: '',
   },
 ]
 
@@ -102,7 +147,7 @@ function Reveal({ children, className = '', delay = 0 }) {
   const reduceMotion = useReducedMotion()
 
   return (
-    <motion.div
+    <m.div
       className={className}
       initial={reduceMotion ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -110,7 +155,7 @@ function Reveal({ children, className = '', delay = 0 }) {
       transition={{ duration: reduceMotion ? 0 : 0.7, delay: reduceMotion ? 0 : delay, ease: [0.2, 0.7, 0.2, 1] }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -239,20 +284,27 @@ function Hero() {
       renderProgress()
       return undefined
     }
-    const context = gsap.context(() => {
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.2,
-          invalidateOnRefresh: true,
-        },
-      })
-      timeline.to(state, { progress: 1, duration: 1, ease: 'none', onUpdate: renderProgress })
-      renderProgress()
-    }, section)
-    return () => context.revert()
+    let cancelled = false
+    let context
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapModule, scrollTriggerModule]) => {
+      if (cancelled) return
+      const gsap = gsapModule.default
+      gsap.registerPlugin(scrollTriggerModule.ScrollTrigger)
+      context = gsap.context(() => {
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2,
+            invalidateOnRefresh: true,
+          },
+        })
+        timeline.to(state, { progress: 1, duration: 1, ease: 'none', onUpdate: renderProgress })
+        renderProgress()
+      }, section)
+    })
+    return () => { cancelled = true; context?.revert() }
   }, [reduceMotion])
 
   return (
@@ -275,17 +327,22 @@ function Hero() {
               <div className="portrait-glow" aria-hidden="true" />
               <div className="portrait-frame" ref={portraitRef} style={{ aspectRatio: portraitAspect }}>
                 {portrait ? (
-                  <img
-                    src="/images/portrait.png"
-                    alt="Portrait of Kaustubh Aware"
-                    fetchPriority="high"
-                    decoding="async"
-                    onLoad={(event) => {
-                      const { naturalWidth, naturalHeight } = event.currentTarget
-                      if (naturalWidth && naturalHeight) setPortraitAspect(`${naturalWidth} / ${naturalHeight}`)
-                    }}
-                    onError={() => setPortrait(false)}
-                  />
+                  <picture className="portrait-picture">
+                    <source type="image/webp" srcSet={publicAsset('images/portrait.webp')} />
+                    <img
+                      src={publicAsset('images/portrait.png')}
+                      alt="Portrait of Kaustubh Aware"
+                      width="457"
+                      height="445"
+                      fetchPriority="high"
+                      decoding="async"
+                      onLoad={(event) => {
+                        const { naturalWidth, naturalHeight } = event.currentTarget
+                        if (naturalWidth && naturalHeight) setPortraitAspect(`${naturalWidth} / ${naturalHeight}`)
+                      }}
+                      onError={() => setPortrait(false)}
+                    />
+                  </picture>
                 ) : (
                   <div className="portrait-placeholder"><strong>Portrait unavailable</strong></div>
                 )}
@@ -343,7 +400,7 @@ function ProjectModal({ project, onClose }) {
   return (
     <AnimatePresence>
       {project && (
-        <motion.div
+        <m.div
           className="modal-backdrop"
           initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -351,7 +408,7 @@ function ProjectModal({ project, onClose }) {
           transition={{ duration: reduceMotion ? 0 : 0.2 }}
           onClick={onClose}
         >
-          <motion.div
+          <m.div
             className="case-modal"
             data-lenis-prevent
             tabIndex={-1}
@@ -369,14 +426,46 @@ function ProjectModal({ project, onClose }) {
             </button>
             <span className="eyebrow">CASE STUDY / {project.type}</span>
             <h2 id="project-modal-title">{project.name}</h2>
+            {project.subtitle && <p className="modal-project-title">{project.subtitle}</p>}
             <p>{project.desc}</p>
-            <div className="modal-project-image">{project.image ? <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" /> : <span className="project-modal-mark" aria-hidden="true">{project.name}</span>}</div>
-            <dl><dt>Category</dt><dd>{project.type}</dd><dt>Overview</dt><dd>{project.desc}</dd><dt>Technology</dt><dd>{project.stack}</dd>{project.problem && <><dt>Problem</dt><dd>{project.problem}</dd></>}{project.solution && <><dt>Approach</dt><dd>{project.solution}</dd></>}{project.features?.length > 0 && <><dt>Key features</dt><dd>{project.features.join(' · ')}</dd></>}{project.learning && <><dt>Learning</dt><dd>{project.learning}</dd></>}</dl>
+            <div className="modal-project-image">{project.image ? <><picture className="modal-project-picture">{project.imageSrcSet && <source type="image/webp" srcSet={project.imageSrcSet} sizes="(max-width: 724px) calc(100vw - 96px), 584px" />}<img src={project.image} alt={project.imageAlt} width={project.imageWidth} height={project.imageHeight} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.parentElement.hidden = true; event.currentTarget.parentElement.nextElementSibling.hidden = false }} /></picture><span className="project-modal-mark" aria-hidden="true" hidden>{project.name}</span></> : <span className="project-modal-mark" aria-hidden="true">{project.name}</span>}</div>
+            <dl><dt>Category</dt><dd>{project.type}</dd><dt>Overview</dt><dd>{project.desc}</dd><dt>Technology</dt><dd>{project.stack.join(' / ')}</dd>{project.problem && <><dt>Problem</dt><dd>{project.problem}</dd></>}{project.solution && <><dt>Approach</dt><dd>{project.solution}</dd></>}{project.features?.length > 0 && <><dt>Key features</dt><dd>{project.features.join(' · ')}</dd></>}{project.learning && <><dt>Learning</dt><dd>{project.learning}</dd></>}</dl>
             <div className="modal-links">{project.github && <a href={project.github} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}><GithubMark /> View on GitHub <ArrowUpRight aria-hidden="true" /></a>}{project.live && <a href={project.live} target="_blank" rel="noopener noreferrer">Live demo <ArrowUpRight size={14} /></a>}{project.documentation && <a href={project.documentation} target="_blank" rel="noopener noreferrer">Documentation <ArrowUpRight size={14} /></a>}</div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
+  )
+}
+
+function ProjectCard({ project, index, onViewDetails }) {
+  return (
+    <Reveal className="project-card" delay={index * 0.07}>
+      <div className="project-art">
+        <span className="project-index">0{index + 1} / 04</span>
+        {project.image ? <><picture className="project-picture">{project.imageSrcSet && <source type="image/webp" srcSet={project.imageSrcSet} sizes={projectImageSizes(index)} />}<img className="project-image" src={project.image} alt={project.imageAlt} width={project.imageWidth} height={project.imageHeight} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.parentElement.hidden = true; event.currentTarget.parentElement.nextElementSibling.hidden = false }} /></picture><div className="art-mark" aria-hidden="true" hidden>{project.name.slice(0, 1)}<i>{project.name.slice(1, 2)}</i></div></> : <div className="art-mark" aria-hidden="true">{project.name.slice(0, 1)}<i>{project.name.slice(1, 2)}</i></div>}
+        <span className="art-caption">{project.note}</span>
+        <button className="detail-button" type="button" onClick={() => onViewDetails(project)} aria-label={`View details for ${project.name}`}>
+          <MoveUpRight aria-hidden="true" />
+        </button>
+      </div>
+      <div className="project-info">
+        <div className="project-info-heading">
+          <span className="eyebrow">{project.type}</span>
+          <h3>{project.name}</h3>
+          <p className="project-subtitle">{project.subtitle}</p>
+        </div>
+        <p className="project-description">{project.desc}</p>
+        <div className="project-info-footer">
+          <ul className="project-tech-tags" aria-label="Technology stack">
+            {project.stack.map((technology) => <li key={technology}>{technology}</li>)}
+          </ul>
+          <div className="project-links">
+            <a href={project.github} target="_blank" rel="noopener noreferrer"><GithubMark /> View on GitHub <ArrowUpRight aria-hidden="true" /></a>
+          </div>
+        </div>
+      </div>
+    </Reveal>
   )
 }
 
@@ -389,27 +478,7 @@ function Work() {
         Ideas are a beginning.<br /><em>Building is the journey.</em>
       </Heading>
       <div className="project-grid">
-        {projects.map((project, index) => (
-          <Reveal key={project.name} className="project-card" delay={index * 0.07}>
-            <div className="project-art">
-              <span className="project-index">0{index + 1} / 04</span>
-              {project.image ? <img className="project-image" src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" /> : <div className="art-mark" aria-hidden="true">{project.name.slice(0, 1)}<i>{project.name.slice(1, 2)}</i></div>}
-              <span className="art-caption">{project.note}</span>
-              <button className="detail-button" type="button" onClick={() => setActive(project)} aria-label={`View details for ${project.name}`}>
-                <MoveUpRight aria-hidden="true" />
-              </button>
-            </div>
-            <div className="project-info">
-              <div>
-                <span className="eyebrow">{project.type}</span>
-                <h3>{project.name}</h3>
-              </div>
-              <p>{project.desc}</p>
-              <div className="project-stack">{project.stack}</div>
-              <div className="project-links">{project.github && <a href={project.github} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}><GithubMark /> View on GitHub</a>}{project.live && <a href={project.live} target="_blank" rel="noopener noreferrer">Live project <ArrowUpRight size={13} /></a>}{project.documentation && <a href={project.documentation} target="_blank" rel="noopener noreferrer">Documentation <ArrowUpRight size={13} /></a>}</div>
-            </div>
-          </Reveal>
-        ))}
+        {projects.map((project, index) => <ProjectCard key={project.id ?? project.name} project={project} index={index} onViewDetails={setActive} />)}
       </div>
       <p className="work-note">Selected explorations · More details available on request</p>
       <ProjectModal project={active} onClose={() => setActive(null)} />
@@ -448,7 +517,7 @@ function Journey() {
     {
       period: 'OCT' + String.fromCharCode(8211) + 'NOV 2025',
       title: 'Research Publication & Project Development',
-      description: 'Published research on HealthFreak ' + String.fromCharCode(8211) + ' AI Medical Voice Agent in IRJIET (November 2025). Developed projects including TravelGenie and AI Powered Mock Interview, alongside completing Full Stack Development certification in October 2025.',
+      description: 'Published research on HealthFreak ' + String.fromCharCode(8211) + ' AI Medical Voice Agent in IRJIET (November 2025). Developed projects including TravelGenie and Mockex, alongside completing Full Stack Development certification in October 2025.',
     },
     {
       period: 'NEXT',
@@ -462,17 +531,17 @@ function Journey() {
     <section id="journey" className="section journey-section">
       <div className="journey-kicker"><span aria-hidden="true" /> <span>03 / THE JOURNEY</span></div>
       <div className="journey-layout">
-        <motion.div className="journey-statement" initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.2, 0.7, 0.2, 1] }}>
+        <m.div className="journey-statement" initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.2, 0.7, 0.2, 1] }}>
           <h2>Started with code.<br /><em>Kept asking why.</em></h2>
           <p>My work brings together backend development, full-stack applications, and practical AI integrations.</p>
-        </motion.div>
+        </m.div>
         <div className="journey-timeline">
           <span className="journey-track" aria-hidden="true" />
           {entries.map((milestone, index) => (
-            <motion.article className={`journey-milestone${milestone.future ? ' is-future' : ''}`} key={milestone.title} initial={reduceMotion ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : index * 0.09 }}>
+            <m.article className={`journey-milestone${milestone.future ? ' is-future' : ''}`} key={milestone.title} initial={reduceMotion ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : index * 0.09 }}>
               <span className="journey-node" aria-hidden="true" />
               <span className="journey-period">{milestone.period}</span><h3>{milestone.title}</h3><p>{milestone.description}</p>
-            </motion.article>
+            </m.article>
           ))}
         </div>
       </div>
@@ -501,7 +570,7 @@ function Achievements() {
           </div>
         </div>
         <div className="recognition-illustration">
-          <img className="recognition-art object-contain" src="/images/recognition/recognition.svg" alt="Professional reviewing milestone charts at a desk" />
+          <img className="recognition-art object-contain" src={publicAsset('images/recognition/recognition.svg')} alt="Professional reviewing milestone charts at a desk" />
         </div>
       </div>
     </section>
@@ -613,6 +682,7 @@ function Footer() {
 
 export default function App() {
   return (
+    <LazyMotion features={domAnimation}>
     <SmoothScroll>
       <Navbar />
       <main>
@@ -628,5 +698,6 @@ export default function App() {
       </main>
       <Footer />
     </SmoothScroll>
+    </LazyMotion>
   )
 }
